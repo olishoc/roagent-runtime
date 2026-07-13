@@ -43,6 +43,12 @@ export interface Args {
 	listModels?: string | true;
 	offline?: boolean;
 	verbose?: boolean;
+	studiolink?: boolean;
+	studiolinkPlaceId?: string;
+	studiolinkPlaceName?: string;
+	studiolinkDaemonPort?: number;
+	studiolinkAuthToken?: string;
+	studiolinkScriptsDir?: string;
 	messages: string[];
 	fileArgs: string[];
 	/** Unknown flags (potentially extension flags) - map of flag name to value */
@@ -160,6 +166,23 @@ export function parseArgs(args: string[]): Args {
 			}
 		} else if (arg === "--verbose") {
 			result.verbose = true;
+		} else if (arg === "--studiolink") {
+			result.studiolink = true;
+		} else if (arg === "--studiolink-place-id" && i + 1 < args.length) {
+			result.studiolink = true;
+			result.studiolinkPlaceId = args[++i];
+		} else if (arg === "--studiolink-place-name" && i + 1 < args.length) {
+			result.studiolink = true;
+			result.studiolinkPlaceName = args[++i];
+		} else if (arg === "--studiolink-daemon-port" && i + 1 < args.length) {
+			result.studiolink = true;
+			result.studiolinkDaemonPort = Number(args[++i]);
+		} else if (arg === "--studiolink-auth-token" && i + 1 < args.length) {
+			result.studiolink = true;
+			result.studiolinkAuthToken = args[++i];
+		} else if (arg === "--studiolink-scripts-dir" && i + 1 < args.length) {
+			result.studiolink = true;
+			result.studiolinkScriptsDir = args[++i];
 		} else if (arg === "--offline") {
 			result.offline = true;
 		} else if (arg.startsWith("@")) {
@@ -220,6 +243,12 @@ ${chalk.bold("Options:")}
   --system-prompt <text>         System prompt (default: coding assistant prompt)
   --append-system-prompt <text>  Append text or file contents to the system prompt (can be used multiple times)
   --mode <mode>                  Output mode: text (default), json, or rpc
+  --studiolink                   Boot in StudioLink/RoAgent mode
+  --studiolink-place-id <id>     StudioLink Roblox place id
+  --studiolink-place-name <name> StudioLink Roblox place name
+  --studiolink-daemon-port <n>   StudioLink daemon port (default: 45678)
+  --studiolink-auth-token <tok>  StudioLink daemon auth token
+  --studiolink-scripts-dir <p>   Absolute path to place scripts on disk
   --print, -p                    Non-interactive mode: process prompt and exit
   --continue, -c                 Continue previous session
   --resume, -r                   Select a session to resume

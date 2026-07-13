@@ -1,5 +1,5 @@
 {
-	"name": "pi-monorepo",
+	"name": "studiolink-roagent-monorepo",
 	"private": true,
 	"type": "module",
 	"workspaces": [
@@ -48,9 +48,7 @@
 		"node": ">=20.0.0"
 	},
 	"version": "0.0.3",
-	"dependencies": {
-		"@earendil-works/pi-coding-agent": "^0.30.2"
-	},
+	"dependencies": {},
 	"overrides": {
 		"rimraf": "6.1.2",
 		"gaxios": {

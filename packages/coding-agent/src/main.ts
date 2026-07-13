@@ -45,6 +45,9 @@ import { InteractiveMode, runPrintMode, runRpcMode } from "./modes/index.js";
 import { ExtensionSelectorComponent } from "./modes/interactive/components/extension-selector.js";
 import { initTheme, stopThemeWatcher } from "./modes/interactive/theme/theme.js";
 import { handleConfigCommand, handlePackageCommand } from "./package-manager-cli.js";
+import { loadStudioLinkEnvCredentials } from "./studiolink/config.js";
+import { buildStudioLinkSystemPrompt, formatStudioLinkBanner } from "./studiolink/systemPrompt.js";
+import { createStudioLinkTools } from "./studiolink/tools.js";
 import { isLocalPath } from "./utils/paths.js";
 
 /**
@@ -485,6 +488,27 @@ export async function main(args: string[], options?: MainOptions) {
 
 	const cwd = process.cwd();
 	const agentDir = getAgentDir();
+	const studioLinkOptions = parsed.studiolink
+		? {
+				placeId: parsed.studiolinkPlaceId ?? "unknown-place",
+				placeName: parsed.studiolinkPlaceName ?? "Roblox Place",
+				port: parsed.studiolinkDaemonPort ?? 45678,
+				authToken: parsed.studiolinkAuthToken,
+				scriptsDir: parsed.studiolinkScriptsDir ?? cwd,
+			}
+		: undefined;
+	if (studioLinkOptions) {
+		process.env.PI_SKIP_VERSION_CHECK = "1";
+		process.env.PI_SUPPRESS_CHANGELOG = "1";
+		parsed.systemPrompt = buildStudioLinkSystemPrompt(studioLinkOptions);
+		parsed.noBuiltinTools = true;
+		const credentials = loadStudioLinkEnvCredentials();
+		if (credentials) {
+			parsed.provider = credentials.provider;
+			parsed.model = credentials.model;
+			parsed.apiKey = credentials.apiKey;
+		}
+	}
 	const startupSettingsManager = SettingsManager.create(cwd, agentDir);
 	reportDiagnostics(collectSettingsDiagnostics(startupSettingsManager, "startup session lookup"));
 
@@ -570,6 +594,12 @@ export async function main(args: string[], options?: MainOptions) {
 			settingsManager,
 		);
 		diagnostics.push(...sessionOptionDiagnostics);
+		if (studioLinkOptions) {
+			sessionOptions.customTools = [
+				...(sessionOptions.customTools ?? []),
+				...createStudioLinkTools(studioLinkOptions),
+			];
+		}
 
 		if (parsed.apiKey) {
 			if (!sessionOptions.model) {
@@ -674,6 +704,9 @@ export async function main(args: string[], options?: MainOptions) {
 		printTimings();
 		await runRpcMode(runtime);
 	} else if (appMode === "interactive") {
+		if (studioLinkOptions) {
+			console.log(chalk.cyan(formatStudioLinkBanner({ ...studioLinkOptions, modelName: session.model?.id })));
+		}
 		if (scopedModels.length > 0 && (parsed.verbose || !settingsManager.getQuietStartup())) {
 			const modelList = scopedModels
 				.map((sm) => {
